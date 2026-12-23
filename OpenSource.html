@@ -1,0 +1,377 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+
+    <meta property="og:title" content="Weather App - Check Current Weather">
+
+    <meta property="og:description" content="Check current weather of any city. Get real-time temperature, humidity =, wind speed and weather condition">
+
+    <meta property="og:image" content="">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #74ebd5, #9face6);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 400px;
+            padding: 30px;
+            text-align: center;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: gray;
+            margin-bottom: 25px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .search-box input {
+            width: 70%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .search-box button {
+            padding: 12px 18px;
+            background-color: #5267df;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .search-box button:hover {
+            background-color: #3549b5;
+        }
+
+        .weather-card {
+            background-color: #f3f6ff;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .weather-card h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .weather-icon {
+            font-size: 55px;
+            margin-bottom: 10px;
+        }
+
+        .weather-card h1 {
+            font-size: 40px;
+            color: #5267df;
+        }
+
+        .weather-card > p {
+            color: gray;
+            margin-top: 5px;
+        }
+
+        .weather-details {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        .detail-box {
+            width: 50%;
+            padding: 15px 5px;
+            background-color: white;
+            border-radius: 10px;
+        }
+
+        .detail-box h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .detail-box p {
+            font-size: 18px;
+            font-weight: bold;
+            color: #5267df;
+        }
+
+        .error-message {
+            color: red;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 450px) {
+            .container {
+                width: 90%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Weather App 🌤️</h1>
+
+        <p class="subtitle">Check Current Weather of Any City</p>
+
+        <div class="search-box">
+
+            <input type="text" id="cityInput" placeholder="Enter City Name">
+
+            <button id="searchBtn">Search</button>
+
+        </div>
+
+        <div class="weather-card">
+
+            <h2 id="cityName">Indore</h2>
+
+            <div class="weather-icon" id="weatherIcon">☀️</div>
+
+            <h1 id="temperature">--°C</h1>
+
+            <p id="condition">Weather Condition</p>
+
+            <div class="weather-details">
+
+                <div class="detail-box">
+                    <h3>💧 Humidity</h3>
+                    <p id="humidity">--%</p>
+                </div>
+
+                <div class="detail-box">
+                    <h3>💨 Wind Speed</h3>
+                    <p id="wind">-- km/h</p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <p class="error-message" id="errorMessage"></p>
+
+    </div>
+
+
+    <script>
+
+        const cityData = document.getElementById("cityInput");
+        const srcBtn = document.getElementById("searchBtn");
+        const name = document.getElementById("cityName");
+        const temp = document.getElementById("temperature");
+        const condition = document.getElementById("condition");
+        const humidity = document.getElementById("humidity");
+        const wind = document.getElementById("wind");
+        const errMsg = document.getElementById("errorMessage");
+        const weatherIcon = document.getElementById("weatherIcon");
+
+
+        srcBtn.addEventListener("click", function () {
+
+            checkWheather(cityData.value);
+
+        });
+
+
+        function reverseColor() {
+
+            errMsg.style.color = "red";
+
+        }
+
+
+        async function checkWheather(value) {
+
+            const pattern = /^[a-zA-Z]+(?:\s[a-zA-Z]+)*$/;
+
+            if (value.trim() === "") {
+
+                errMsg.textContent = "Please enter a city name!";
+                reverseColor();
+
+            } 
+            else if (!pattern.test(value.trim())) {
+
+                errMsg.textContent = "Please enter a valid city name!";
+                reverseColor();
+
+            } 
+            else {
+
+                errMsg.textContent = "";
+
+                try {
+
+                    // STEP 1: Geocoding API
+
+                    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(value.trim())}&count=1&language=en&format=json`;
+
+                    const response = await fetch(url);
+
+                    if (!response.ok) {
+                        throw new Error("Unable to fetch city data!");
+                    }
+
+                    const data = await response.json();
+
+                    if (!data.results || data.results.length === 0) {
+
+                        errMsg.textContent = "City not found!";
+                        reverseColor();
+                        return;
+
+                    }
+
+                    // STEP 2: Latitude and Longitude
+
+                    const latitude = data.results[0].latitude;
+
+                    const longitude = data.results[0].longitude;
+
+                    const cityName = data.results[0].name;
+
+                    // STEP 3: Weather Forecast API
+
+                    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m`;
+
+                    const weatherResponse = await fetch(weatherUrl);
+
+                    if (!weatherResponse.ok) {
+                        throw new Error("Unable to fetch weather data!");
+                    }
+
+                    const weatherData = await weatherResponse.json();
+
+                    // STEP 4: Extract Weather Data
+
+                    const current = weatherData.current;
+
+                    const temperature = current.temperature_2m;
+
+                    const humidityValue = current.relative_humidity_2m;
+
+                    const windSpeed = current.wind_speed_10m;
+
+                    const weatherCode = current.weather_code;
+
+                    // STEP 5: Weather Condition
+
+                    let weatherCondition = "";
+                    let icon = "";
+
+                    if (weatherCode === 0) {
+
+                        weatherCondition = "Clear Sky";
+                        icon = "☀️";
+
+                    } 
+                    else if (weatherCode === 1 || weatherCode === 2 || weatherCode === 3) {
+
+                        weatherCondition = "Partly Cloudy";
+                        icon = "🌤️";
+
+                    } 
+                    else if (weatherCode === 45 || weatherCode === 48) {
+
+                        weatherCondition = "Fog";
+                        icon = "🌫️";
+
+                    } 
+                    else if (weatherCode >= 51 && weatherCode <= 67) {
+
+                        weatherCondition = "Drizzle / Rain";
+                        icon = "🌧️";
+
+                    } 
+                    else if (weatherCode >= 71 && weatherCode <= 77) {
+
+                        weatherCondition = "Snow";
+                        icon = "❄️";
+
+                    } 
+                    else if (weatherCode >= 80 && weatherCode <= 82) {
+
+                        weatherCondition = "Rain Showers";
+                        icon = "🌦️";
+
+                    } 
+                    else if (weatherCode >= 95) {
+
+                        weatherCondition = "Thunderstorm";
+                        icon = "⛈️";
+
+                    } 
+                    else {
+
+                        weatherCondition = "Unknown Weather";
+                        icon = "🌡️";
+
+                    }
+
+
+                    // STEP 6: Display Data on Webpage
+
+                    name.textContent = cityName;
+
+                    temp.textContent = temperature + "°C";
+
+                    humidity.textContent = humidityValue + "%";
+
+                    wind.textContent = windSpeed + " km/h";
+
+                    condition.textContent = weatherCondition;
+
+                    weatherIcon.textContent = icon;
+
+
+                } 
+                catch (error) {
+
+                    errMsg.textContent = error.message;
+                    reverseColor();
+
+                }
+
+            }
+
+        }
+
+    </script>
+
+</body>
+
+</html>
